@@ -20,6 +20,8 @@ class SendRichMessageRequest extends TelegramApiRequest
 {
     use HasEphemeralMessageParameters;
 
+    protected int|string $chat_id;
+
     /**
      * {@inheritdoc}
      */
@@ -38,9 +40,13 @@ class SendRichMessageRequest extends TelegramApiRequest
      * @param  InputRichMessage|array  $rich_message  The rich message to be sent
      */
     public function __construct(
-        protected int|string|null $chat_id,
+        int|string|null $chat_id,
         protected InputRichMessage|array $rich_message,
-    ) {}
+    ) {
+        if ($chat_id !== null) {
+            $this->chat_id = $chat_id;
+        }
+    }
 
     public function businessConnectionId(string $business_connection_id): self
     {
@@ -120,7 +126,7 @@ class SendRichMessageRequest extends TelegramApiRequest
     public function validate(): void
     {
         $this->validateEphemeralMessageParameters($this->params);
-        $this->validateEphemeralTarget($this->chat_id, $this->params['ephemeral_message_parameters'] ?? null);
+        $this->validateEphemeralTarget($this->chat_id ?? null, $this->params['ephemeral_message_parameters'] ?? null);
 
         if (is_array($this->rich_message)) {
             $this->rich_message = InputRichMessage::fromArray($this->rich_message);
@@ -135,7 +141,7 @@ class SendRichMessageRequest extends TelegramApiRequest
     public function buildParams(): array
     {
         return [
-            'chat_id' => $this->chat_id,
+            'chat_id' => $this->chat_id ?? null,
             'rich_message' => $this->rich_message,
         ] + $this->params;
     }

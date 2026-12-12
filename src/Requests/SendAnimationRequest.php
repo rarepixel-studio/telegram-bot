@@ -22,6 +22,8 @@ class SendAnimationRequest extends TelegramApiRequest
 {
     use HasEphemeralMessageParameters;
 
+    protected int|string $chat_id;
+
     /**
      * {@inheritdoc}
      */
@@ -38,9 +40,13 @@ class SendAnimationRequest extends TelegramApiRequest
      * @param  InputFile|string  $animation  Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data.
      */
     public function __construct(
-        protected int|string|null $chat_id,
+        int|string|null $chat_id,
         protected InputFile|string $animation,
-    ) {}
+    ) {
+        if ($chat_id !== null) {
+            $this->chat_id = $chat_id;
+        }
+    }
 
     /**
      * @param  string  $business_connection_id  Unique identifier of the business connection on behalf of which the message will be sent
@@ -210,7 +216,7 @@ class SendAnimationRequest extends TelegramApiRequest
     public function validate(): void
     {
         $this->validateEphemeralMessageParameters($this->params);
-        $this->validateEphemeralTarget($this->chat_id, $this->params['ephemeral_message_parameters'] ?? null);
+        $this->validateEphemeralTarget($this->chat_id ?? null, $this->params['ephemeral_message_parameters'] ?? null);
 
         if (isset($this->params['parse_mode'], $this->params['caption_entities'])) {
             throw new TelegramValidationException('parse_mode cannot be used with caption_entities');
@@ -223,7 +229,7 @@ class SendAnimationRequest extends TelegramApiRequest
     public function buildParams(): array
     {
         return [
-            'chat_id' => $this->chat_id,
+            'chat_id' => $this->chat_id ?? null,
             'animation' => $this->animation,
         ] + $this->params;
     }

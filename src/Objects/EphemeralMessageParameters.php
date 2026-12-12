@@ -54,9 +54,19 @@ class EphemeralMessageParameters extends BaseObject implements ClientConstructib
     /**
      * Set the identifier of the user who will receive the message.
      */
-    public function withReceiverUserId(?int $receiverUserId): self
+    public function withReceiverUserId(int $receiverUserId): self
     {
         $this->items['receiver_user_id'] = $receiverUserId;
+
+        return $this;
+    }
+
+    /**
+     * Let Telegram infer the receiver from the callback query.
+     */
+    public function withoutReceiverUserId(): self
+    {
+        unset($this->items['receiver_user_id']);
 
         return $this;
     }
@@ -111,9 +121,17 @@ class EphemeralMessageParameters extends BaseObject implements ClientConstructib
     /**
      * Identifier of the user who will receive the message.
      */
-    public function getReceiverUserId(): ?int
+    public function getReceiverUserId(): int
     {
-        return $this->items['receiver_user_id'] ?? null;
+        return $this->items['receiver_user_id'];
+    }
+
+    /**
+     * Whether the receiver of the message was specified explicitly.
+     */
+    public function hasReceiverUserId(): bool
+    {
+        return isset($this->items['receiver_user_id']);
     }
 
     /**

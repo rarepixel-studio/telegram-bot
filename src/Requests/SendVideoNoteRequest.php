@@ -22,6 +22,8 @@ class SendVideoNoteRequest extends TelegramApiRequest
 {
     use HasEphemeralMessageParameters;
 
+    protected int|string $chat_id;
+
     /**
      * {@inheritdoc}
      */
@@ -41,9 +43,13 @@ class SendVideoNoteRequest extends TelegramApiRequest
      * @param  InputFile|string  $video_note  Video note to send
      */
     public function __construct(
-        protected int|string|null $chat_id,
+        int|string|null $chat_id,
         protected InputFile|string $video_note,
-    ) {}
+    ) {
+        if ($chat_id !== null) {
+            $this->chat_id = $chat_id;
+        }
+    }
 
     /**
      * Unique identifier of the business connection on behalf of which the message will be sent.
@@ -218,7 +224,7 @@ class SendVideoNoteRequest extends TelegramApiRequest
     public function validate(): void
     {
         $this->validateEphemeralMessageParameters($this->params);
-        $this->validateEphemeralTarget($this->chat_id, $this->params['ephemeral_message_parameters'] ?? null);
+        $this->validateEphemeralTarget($this->chat_id ?? null, $this->params['ephemeral_message_parameters'] ?? null);
 
         $this->validateSuggestedPostParameters($this->params);
         $this->validateReplyParameters($this->params);
@@ -231,7 +237,7 @@ class SendVideoNoteRequest extends TelegramApiRequest
     public function buildParams(): array
     {
         return [
-            'chat_id' => $this->chat_id,
+            'chat_id' => $this->chat_id ?? null,
             'video_note' => $this->video_note,
         ] + $this->params;
     }

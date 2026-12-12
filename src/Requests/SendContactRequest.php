@@ -22,6 +22,8 @@ class SendContactRequest extends TelegramApiRequest
 {
     use HasEphemeralMessageParameters;
 
+    protected int|string $chat_id;
+
     /**
      * {@inheritdoc}
      */
@@ -39,10 +41,14 @@ class SendContactRequest extends TelegramApiRequest
      * @param  string  $first_name  Contact's first name
      */
     public function __construct(
-        protected int|string|null $chat_id,
+        int|string|null $chat_id,
         protected string $phone_number,
         protected string $first_name,
-    ) {}
+    ) {
+        if ($chat_id !== null) {
+            $this->chat_id = $chat_id;
+        }
+    }
 
     /**
      * Unique identifier of the business connection on behalf of which the message will be sent.
@@ -172,7 +178,7 @@ class SendContactRequest extends TelegramApiRequest
     public function validate(): void
     {
         $this->validateEphemeralMessageParameters($this->params);
-        $this->validateEphemeralTarget($this->chat_id, $this->params['ephemeral_message_parameters'] ?? null);
+        $this->validateEphemeralTarget($this->chat_id ?? null, $this->params['ephemeral_message_parameters'] ?? null);
 
         if (mb_strlen($this->first_name) === 0) {
             throw new TelegramValidationException('First name cannot be empty');
@@ -196,7 +202,7 @@ class SendContactRequest extends TelegramApiRequest
     public function buildParams(): array
     {
         return [
-            'chat_id' => $this->chat_id,
+            'chat_id' => $this->chat_id ?? null,
             'phone_number' => $this->phone_number,
             'first_name' => $this->first_name,
         ] + $this->params;

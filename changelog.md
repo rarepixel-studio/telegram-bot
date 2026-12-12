@@ -1,3 +1,16 @@
+# Unreleased
+
+### Added
+
+- Add `Api::editMessageWithResult()` for text, caption, media, and keyboard edits. It returns the edited `Message` for chat edits or Telegram's boolean result for inline edits. Async calls return a resolver.
+- Add `hasReceiverUserId()` and `withoutReceiverUserId()` for ephemeral replies whose recipient is inferred from a callback.
+
+### Fixed
+
+- Restore the `main` contract for `ApiInterface` and keep the Bot API 10.4 methods available on `Api`.
+- Preserve the legacy edit methods' return types and behavior.
+- Restore the inherited request property types for chat IDs and verification descriptions. Callback-only replies and omitted verification descriptions still serialize correctly.
+
 # Version 0.9.0
 - Laravel 8.x only
 - Bugfix InputFile::open().

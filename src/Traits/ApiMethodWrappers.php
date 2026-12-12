@@ -4,7 +4,9 @@ namespace Telegram\Bot\Traits;
 
 use Closure;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 use Telegram\Bot\Contracts\ApiRequestInterface;
+use Telegram\Bot\Exceptions\TelegramMalformedResponseException;
 use Telegram\Bot\Exceptions\TelegramSDKException;
 use Telegram\Bot\Exceptions\TelegramValidationException;
 use Telegram\Bot\Objects\BotAccessSettings;
@@ -2813,6 +2815,45 @@ trait ApiMethodWrappers
 
         return $this->prepareResponse(function (TelegramResponse $response) {
             return $response->getResult();
+        }, $response);
+    }
+
+    /**
+     * Edit a message and preserve Telegram's message or boolean result.
+     *
+     * @param  string  $method  editMessageText, editMessageCaption, editMessageMedia, or editMessageReplyMarkup
+     * @param  array<string, mixed>  $params  Telegram request parameters
+     * @return Message|bool|Closure The result or its resolver in async mode
+     *
+     * @link https://core.telegram.org/bots/api#updating-messages
+     *
+     * @throws InvalidArgumentException If the edit method is unsupported.
+     * @throws TelegramSDKException If the request fails, including a malformed result.
+     * @throws TelegramValidationException
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     * @throws \RuntimeException If an attachment stream cannot be opened.
+     */
+    public function editMessageWithResult(string $method, array $params): Message|bool|Closure
+    {
+        if (! in_array($method, ['editMessageText', 'editMessageCaption', 'editMessageMedia', 'editMessageReplyMarkup'], true)) {
+            throw new InvalidArgumentException('Unsupported edit method.');
+        }
+
+        $attachments = $method === 'editMessageMedia' ? $this->extractInputMedia($params) : [];
+        $response = $this->post($method, $params, [], $attachments);
+
+        return $this->prepareResponse(static function (TelegramResponse $response): Message|bool {
+            $result = $response->getResult();
+
+            if (is_bool($result)) {
+                return $result;
+            }
+
+            if (is_array($result) && ! array_is_list($result)) {
+                return new Message($result);
+            }
+
+            throw new TelegramMalformedResponseException($response, 'Telegram edit result must be a message object or boolean.');
         }, $response);
     }
 

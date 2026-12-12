@@ -32,8 +32,8 @@ class SendMessageRequest extends TelegramApiRequest
         'reply_markup',
     ];
 
-    /** @var int|string|null Unique identifier for the target chat or username */
-    protected int|string|null $chatId;
+    /** @var int|string Unique identifier for the target chat or username */
+    protected int|string $chatId;
 
     /** @var string Text of the message to be sent, 1-4096 characters */
     protected string $text;
@@ -88,7 +88,9 @@ class SendMessageRequest extends TelegramApiRequest
      */
     public function __construct(int|string|null $chatId, string $text)
     {
-        $this->chatId = $chatId;
+        if ($chatId !== null) {
+            $this->chatId = $chatId;
+        }
         $this->text = $text;
     }
 
@@ -330,7 +332,7 @@ class SendMessageRequest extends TelegramApiRequest
         $this->validateLinkPreviewOptions();
         $this->validateSuggestedPostParametersProperty();
         $this->validateEphemeralMessageParametersProperty($this->ephemeralMessageParameters);
-        $this->validateEphemeralTarget($this->chatId, $this->ephemeralMessageParameters);
+        $this->validateEphemeralTarget($this->chatId ?? null, $this->ephemeralMessageParameters);
         $this->validateReplyParametersProperty();
 
         if ($this->replyMarkup !== null) {
@@ -405,7 +407,7 @@ class SendMessageRequest extends TelegramApiRequest
     {
         return [
             'business_connection_id' => $this->businessConnectionId,
-            'chat_id' => $this->chatId,
+            'chat_id' => $this->chatId ?? null,
             'message_thread_id' => $this->messageThreadId,
             'direct_messages_topic_id' => $this->directMessagesTopicId,
             'ephemeral_message_parameters' => $this->ephemeralMessageParameters,

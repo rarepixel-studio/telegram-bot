@@ -16,14 +16,20 @@ class VerifyUserRequest extends TelegramApiRequest
 {
     use HasVerificationDescription;
 
+    protected string $custom_description;
+
     /**
      * @param  int  $user_id  Unique identifier of the target user
      * @param  string|null  $custom_description  Custom description for the verification
      */
     public function __construct(
         protected int $user_id,
-        protected ?string $custom_description = null,
-    ) {}
+        ?string $custom_description = null,
+    ) {
+        if ($custom_description !== null) {
+            $this->custom_description = $custom_description;
+        }
+    }
 
     /**
      * {@inheritdoc}
@@ -54,7 +60,7 @@ class VerifyUserRequest extends TelegramApiRequest
     {
         return [
             'user_id' => $this->user_id,
-            'custom_description' => $this->custom_description,
+            'custom_description' => $this->custom_description ?? null,
         ] + $this->descriptionParams;
     }
 }

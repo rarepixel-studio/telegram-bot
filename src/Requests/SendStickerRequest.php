@@ -16,6 +16,8 @@ class SendStickerRequest extends TelegramApiRequest
 {
     use HasEphemeralMessageParameters;
 
+    protected int|string $chat_id;
+
     /**
      * {@inheritdoc}
      */
@@ -29,9 +31,13 @@ class SendStickerRequest extends TelegramApiRequest
      * @param  InputFile|string  $sticker  Sticker to send
      */
     public function __construct(
-        protected int|string|null $chat_id,
+        int|string|null $chat_id,
         protected InputFile|string $sticker,
-    ) {}
+    ) {
+        if ($chat_id !== null) {
+            $this->chat_id = $chat_id;
+        }
+    }
 
     protected array $params = [];
 
@@ -106,7 +112,7 @@ class SendStickerRequest extends TelegramApiRequest
     public function validate(): void
     {
         $this->validateEphemeralMessageParameters($this->params);
-        $this->validateEphemeralTarget($this->chat_id, $this->params['ephemeral_message_parameters'] ?? null);
+        $this->validateEphemeralTarget($this->chat_id ?? null, $this->params['ephemeral_message_parameters'] ?? null);
 
         // Validation needed
     }
@@ -114,7 +120,7 @@ class SendStickerRequest extends TelegramApiRequest
     public function buildParams(): array
     {
         return [
-            'chat_id' => $this->chat_id,
+            'chat_id' => $this->chat_id ?? null,
             'sticker' => $this->sticker,
         ] + $this->params;
     }

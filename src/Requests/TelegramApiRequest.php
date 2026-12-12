@@ -341,7 +341,7 @@ abstract class TelegramApiRequest implements ApiRequestInterface
      */
     protected function validateEphemeralTarget(int|string|null $chatId, ?EphemeralMessageParameters $parameters): void
     {
-        if ($chatId === null && ($parameters?->getCallbackQueryId() === null || $parameters->getReceiverUserId() !== null)) {
+        if ($chatId === null && ($parameters?->getCallbackQueryId() === null || $parameters->hasReceiverUserId())) {
             throw new TelegramValidationException('chat_id is required unless replying to a callback query without receiver_user_id');
         }
     }

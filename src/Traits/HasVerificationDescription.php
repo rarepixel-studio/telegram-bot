@@ -82,7 +82,7 @@ trait HasVerificationDescription
             throw new TelegramValidationException('custom_description_parse_mode cannot be used with custom_description_entities');
         }
 
-        if ($parseMode === null && $this->custom_description !== null && mb_strlen($this->custom_description) > 70) {
+        if ($parseMode === null && isset($this->custom_description) && mb_strlen($this->custom_description) > 70) {
             throw new TelegramValidationException('custom_description must not exceed 70 characters');
         }
 

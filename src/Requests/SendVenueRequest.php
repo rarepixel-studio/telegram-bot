@@ -22,6 +22,8 @@ class SendVenueRequest extends TelegramApiRequest
 {
     use HasEphemeralMessageParameters;
 
+    protected int|string $chat_id;
+
     /**
      * {@inheritdoc}
      */
@@ -41,12 +43,16 @@ class SendVenueRequest extends TelegramApiRequest
      * @param  string  $address  Address of the venue
      */
     public function __construct(
-        protected int|string|null $chat_id,
+        int|string|null $chat_id,
         protected float $latitude,
         protected float $longitude,
         protected string $title,
         protected string $address,
-    ) {}
+    ) {
+        if ($chat_id !== null) {
+            $this->chat_id = $chat_id;
+        }
+    }
 
     /**
      * Unique identifier of the business connection on behalf of which the message will be sent.
@@ -197,7 +203,7 @@ class SendVenueRequest extends TelegramApiRequest
     public function validate(): void
     {
         $this->validateEphemeralMessageParameters($this->params);
-        $this->validateEphemeralTarget($this->chat_id, $this->params['ephemeral_message_parameters'] ?? null);
+        $this->validateEphemeralTarget($this->chat_id ?? null, $this->params['ephemeral_message_parameters'] ?? null);
 
         if ($this->latitude < -90 || $this->latitude > 90) {
             throw new TelegramValidationException('Latitude must be between -90 and 90');
@@ -234,7 +240,7 @@ class SendVenueRequest extends TelegramApiRequest
     public function buildParams(): array
     {
         return [
-            'chat_id' => $this->chat_id,
+            'chat_id' => $this->chat_id ?? null,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'title' => $this->title,

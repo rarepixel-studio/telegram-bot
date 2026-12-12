@@ -16,14 +16,20 @@ class VerifyChatRequest extends TelegramApiRequest
 {
     use HasVerificationDescription;
 
+    protected string $custom_description;
+
     /**
      * @param  int|string  $chat_id  Unique identifier for the target chat or username of the target channel
      * @param  string|null  $custom_description  Custom description for the verification
      */
     public function __construct(
         protected int|string $chat_id,
-        protected ?string $custom_description = null,
-    ) {}
+        ?string $custom_description = null,
+    ) {
+        if ($custom_description !== null) {
+            $this->custom_description = $custom_description;
+        }
+    }
 
     /**
      * {@inheritdoc}
@@ -50,7 +56,7 @@ class VerifyChatRequest extends TelegramApiRequest
     {
         return [
             'chat_id' => $this->chat_id,
-            'custom_description' => $this->custom_description,
+            'custom_description' => $this->custom_description ?? null,
         ] + $this->descriptionParams;
     }
 }

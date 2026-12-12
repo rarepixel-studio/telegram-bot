@@ -3,6 +3,7 @@
 namespace Telegram\Bot\Tests\Unit\Requests;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Telegram\Bot\Enums\ParseMode;
 use Telegram\Bot\Exceptions\TelegramValidationException;
 use Telegram\Bot\Objects\EphemeralMessageParameters;
@@ -33,17 +34,16 @@ use Telegram\Bot\Requests\VerifyUserRequest;
 
 class BotApi104RequestTest extends TestCase
 {
-    /**
-     * @dataProvider ephemeralSendRequests
-     */
-    public function test_it_serializes_callback_only_ephemeral_replies_without_a_chat(TelegramApiRequest $request): void
+    public function test_it_serializes_callback_only_ephemeral_replies_without_a_chat(): void
     {
-        $request->callbackQueryId('callback-id');
-        $request->validate();
+        foreach (self::ephemeralSendRequests() as [$request]) {
+            $request->callbackQueryId('callback-id');
+            $request->validate();
 
-        $this->assertArrayNotHasKey('chat_id', $request->toArray());
-        $this->assertSame('{"callback_query_id":"callback-id"}', $request->toArray()['ephemeral_message_parameters']);
-        $this->assertSame(['callback_query_id' => 'callback-id'], $request->toWebhookPayload()['ephemeral_message_parameters']);
+            $this->assertArrayNotHasKey('chat_id', $request->toArray(), $request::class);
+            $this->assertSame('{"callback_query_id":"callback-id"}', $request->toArray()['ephemeral_message_parameters']);
+            $this->assertSame(['callback_query_id' => 'callback-id'], $request->toWebhookPayload()['ephemeral_message_parameters']);
+        }
     }
 
     /**
@@ -89,15 +89,45 @@ class BotApi104RequestTest extends TestCase
 
     public function test_it_omits_unset_ephemeral_fields_when_the_callback_determines_the_recipient(): void
     {
-        $params = EphemeralMessageParameters::make()
-            ->withReceiverUserId(null)
+        $params = EphemeralMessageParameters::make(20)
+            ->withoutReceiverUserId()
             ->withCallbackQueryId('callback-id')
             ->withReplaceCallbackQueryMessage(false);
 
         $params->validate();
 
-        $this->assertNull($params->getReceiverUserId());
+        $this->assertFalse($params->hasReceiverUserId());
         $this->assertSame(['callback_query_id' => 'callback-id', 'replace_callback_query_message' => false], $params->toArray());
+    }
+
+    public function test_it_preserves_predecessor_request_subclass_contracts(): void
+    {
+        foreach (self::ephemeralSendRequests() as [$request]) {
+            $property = new ReflectionProperty($request, $request instanceof SendMessageRequest ? 'chatId' : 'chat_id');
+            $this->assertFalse($property->getType()->allowsNull(), $request::class);
+        }
+
+        $photo = new class(chat_id: 123, photo: 'photo-id') extends SendPhotoRequest
+        {
+            protected int|string $chat_id;
+        };
+        $this->assertSame(123, $photo->toArray()['chat_id']);
+
+        $parameters = new class([]) extends EphemeralMessageParameters
+        {
+            public function withReceiverUserId(int $receiverUserId): self
+            {
+                return parent::withReceiverUserId($receiverUserId);
+            }
+        };
+        $this->assertSame(20, $parameters->withReceiverUserId(20)->getReceiverUserId());
+
+        foreach ([new VerifyChatRequest(123), new VerifyUserRequest(123)] as $verification) {
+            $property = new ReflectionProperty($verification, 'custom_description');
+            $this->assertSame('string', (string) $property->getType());
+            $verification->validate();
+            $this->assertArrayNotHasKey('custom_description', $verification->toArray());
+        }
     }
 
     public function test_it_serializes_widget_options_for_the_api_and_webhook(): void
