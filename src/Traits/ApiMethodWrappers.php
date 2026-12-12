@@ -26,8 +26,11 @@ use Telegram\Bot\Objects\InputSticker;
 use Telegram\Bot\Objects\MenuButton;
 use Telegram\Bot\Objects\Message;
 use Telegram\Bot\Objects\MessageId;
+use Telegram\Bot\Objects\Poll;
+use Telegram\Bot\Objects\PreparedInlineMessage;
 use Telegram\Bot\Objects\PreparedKeyboardButton;
 use Telegram\Bot\Objects\SentGuestMessage;
+use Telegram\Bot\Objects\SentWebAppMessage;
 use Telegram\Bot\Objects\Sticker;
 use Telegram\Bot\Objects\UniqueGift;
 use Telegram\Bot\Objects\Update;
@@ -3037,7 +3040,7 @@ trait ApiMethodWrappers
      * @throws TelegramSDKException
      * @throws TelegramValidationException
      */
-    public function stopPoll(array|StopPollRequest $params): \Telegram\Bot\Objects\Poll|Closure
+    public function stopPoll(array|StopPollRequest $params): Poll|Closure
     {
         if ($params instanceof StopPollRequest) {
             $params->validate();
@@ -3045,7 +3048,7 @@ trait ApiMethodWrappers
         }
 
         return $this->prepareResponse(function (TelegramResponse $response) {
-            return new \Telegram\Bot\Objects\Poll($response->getResult());
+            return new Poll($response->getResult());
         }, $this->post('stopPoll', $params));
     }
 
@@ -3489,7 +3492,7 @@ trait ApiMethodWrappers
      * @throws TelegramSDKException
      * @throws TelegramValidationException
      */
-    public function answerWebAppQuery(array|AnswerWebAppQueryRequest $params): \Telegram\Bot\Objects\SentWebAppMessage
+    public function answerWebAppQuery(array|AnswerWebAppQueryRequest $params): SentWebAppMessage
     {
         if ($params instanceof AnswerWebAppQueryRequest) {
             $params->validate();
@@ -3498,14 +3501,14 @@ trait ApiMethodWrappers
 
         $response = $this->post('answerWebAppQuery', $params);
 
-        return new \Telegram\Bot\Objects\SentWebAppMessage($response->getDecodedBody());
+        return new SentWebAppMessage($response->getDecodedBody());
     }
 
     /**
      * @throws TelegramSDKException
      * @throws TelegramValidationException
      */
-    public function savePreparedInlineMessage(array|SavePreparedInlineMessageRequest $params): \Telegram\Bot\Objects\PreparedInlineMessage|Closure
+    public function savePreparedInlineMessage(array|SavePreparedInlineMessageRequest $params): PreparedInlineMessage|Closure
     {
         if ($params instanceof SavePreparedInlineMessageRequest) {
             $params->validate();
@@ -3513,7 +3516,7 @@ trait ApiMethodWrappers
         }
 
         return $this->prepareResponse(function (TelegramResponse $response) {
-            return new \Telegram\Bot\Objects\PreparedInlineMessage($response->getResult());
+            return new PreparedInlineMessage($response->getResult());
         }, $this->post('savePreparedInlineMessage', $params));
     }
 
