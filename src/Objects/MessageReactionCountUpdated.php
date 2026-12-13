@@ -18,7 +18,7 @@ class MessageReactionCountUpdated extends BaseObject
     {
         return [
             'chat' => Chat::class,
-            'reactions' => ReactionCount::class,
+            'reactions' => self::objectList(ReactionCount::fromArray(...)),
         ];
     }
 
@@ -47,10 +47,7 @@ class MessageReactionCountUpdated extends BaseObject
     }
 
     /**
-     * List of reactions that are present on the message.
-     */
-    /**
-     * @return Collection<int, ReactionCount>
+     * @return Collection<int, ReactionCount> Reactions present on the message.
      */
     public function getReactions(): Collection
     {

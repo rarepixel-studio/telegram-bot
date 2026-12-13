@@ -43,6 +43,26 @@ abstract class BaseObject extends Collection
     abstract public function relations(): array;
 
     /**
+     * Declare a list relation so empty lists remain collections and existing objects are preserved.
+     *
+     * @template T of BaseObject
+     *
+     * @param  Closure(array<string, mixed>): T  $factory  Factory for an individual payload.
+     * @return Closure(list<array<string, mixed>|T>): Collection<int, T> Factory for the list.
+     */
+    protected static function objectList(Closure $factory): Closure
+    {
+        return static function (array $items) use ($factory): Collection {
+            $objects = [];
+            foreach ($items as $key => $item) {
+                $objects[$key] = $item instanceof BaseObject ? $item : $factory($item);
+            }
+
+            return new Collection($objects);
+        };
+    }
+
+    /**
      * Convert nested objects without constructing another instance through Collection::map().
      *
      * @return array<array-key, mixed> The original fields with their relations converted to arrays.

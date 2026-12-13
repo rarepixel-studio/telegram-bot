@@ -19,9 +19,11 @@ class CallbackQuery extends BaseObject
     }
 
     /**
-     * Unique message identifier.
+     * Unique identifier for this callback query.
+     *
+     * @return string Telegram's callback query identifier.
      */
-    public function getId(): int
+    public function getId(): string
     {
         return $this->items['id'];
     }

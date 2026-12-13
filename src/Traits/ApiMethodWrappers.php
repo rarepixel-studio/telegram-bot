@@ -28,6 +28,7 @@ use Telegram\Bot\Objects\Message;
 use Telegram\Bot\Objects\MessageId;
 use Telegram\Bot\Objects\PreparedKeyboardButton;
 use Telegram\Bot\Objects\SentGuestMessage;
+use Telegram\Bot\Objects\StarTransactions;
 use Telegram\Bot\Objects\Sticker;
 use Telegram\Bot\Objects\UniqueGift;
 use Telegram\Bot\Objects\Update;
@@ -3705,18 +3706,27 @@ trait ApiMethodWrappers
     }
 
     /**
-     * @throws TelegramSDKException
-     * @throws TelegramValidationException
+     * Get the bot's Telegram Star transactions in chronological order.
+     *
+     * @link https://core.telegram.org/bots/api#getstartransactions
+     *
+     * @param  array{offset?: int, limit?: int}|GetStarTransactionsRequest  $params  Pagination parameters.
+     * @return StarTransactions|(Closure(): StarTransactions) The history or a closure that resolves it in async mode.
+     *
+     * @throws \GuzzleHttp\Exception\GuzzleException If the request fails without an HTTP response.
+     * @throws \Telegram\Bot\Exceptions\TelegramResponseException If Telegram returns an error.
+     * @throws TelegramSDKException If the request fails.
+     * @throws TelegramValidationException If the request is invalid.
      */
-    public function getStarTransactions(array|GetStarTransactionsRequest $params = []): BotCommand|Closure
+    public function getStarTransactions(array|GetStarTransactionsRequest $params = []): StarTransactions|Closure
     {
         if ($params instanceof GetStarTransactionsRequest) {
             $params->validate();
             $params = $params->toArray();
         }
 
-        return $this->prepareResponse(function (TelegramResponse $response) {
-            return new BotCommand($response->getResult()); // Update: Return type probably Transaction objects list or specific object
+        return $this->prepareResponse(static function (TelegramResponse $response): StarTransactions {
+            return new StarTransactions($response->getDecodedBody());
         }, $this->post('getStarTransactions', $params));
     }
 

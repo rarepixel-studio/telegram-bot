@@ -16,12 +16,14 @@ class MessageReactionUpdated extends BaseObject
      */
     public function relations(): array
     {
+        $reactions = self::objectList(ReactionType::fromArray(...));
+
         return [
             'chat' => Chat::class,
             'user' => User::class,
             'actor_chat' => Chat::class,
-            'old_reaction' => ReactionType::class,
-            'new_reaction' => ReactionType::class,
+            'old_reaction' => $reactions,
+            'new_reaction' => $reactions,
         ];
     }
 
@@ -66,10 +68,7 @@ class MessageReactionUpdated extends BaseObject
     }
 
     /**
-     * Previous list of reaction types that were set by the user.
-     */
-    /**
-     * @return Collection<int, ReactionType>
+     * @return Collection<int, ReactionType> Reactions before the change.
      */
     public function getOldReaction(): Collection
     {
@@ -77,10 +76,7 @@ class MessageReactionUpdated extends BaseObject
     }
 
     /**
-     * New list of reaction types that have been set by the user.
-     */
-    /**
-     * @return Collection<int, ReactionType>
+     * @return Collection<int, ReactionType> Reactions after the change.
      */
     public function getNewReaction(): Collection
     {

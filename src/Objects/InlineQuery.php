@@ -22,8 +22,10 @@ class InlineQuery extends BaseObject
 
     /**
      * Unique identifier for this query.
+     *
+     * @return string Telegram's inline query identifier.
      */
-    public function getId(): int
+    public function getId(): string
     {
         return $this->items['id'];
     }

@@ -21,7 +21,7 @@ class TransactionPartnerUser extends TransactionPartner
         return [
             'user' => User::class,
             'affiliate' => AffiliateInfo::class,
-            'paid_media' => UnknownObject::class, // PaidMedia is polymorphic
+            'paid_media' => self::objectList(PaidMedia::hydrate(...)),
             'gift' => Gift::class,
         ];
     }
@@ -60,8 +60,8 @@ class TransactionPartnerUser extends TransactionPartner
 
     /**
      * (Optional). Information about the paid media bought by the user.
-     * 
-     * @return Collection<int, UnknownObject>|null
+     *
+     * @return Collection<int, PaidMedia|UnknownObject>|null
      */
     public function getPaidMedia(): ?Collection
     {

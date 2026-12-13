@@ -17,15 +17,12 @@ class StarTransactions extends BaseObject
     public function relations(): array
     {
         return [
-            'transactions' => StarTransaction::class,
+            'transactions' => self::objectList(StarTransaction::fromArray(...)),
         ];
     }
 
     /**
-     * The list of transactions.
-     */
-    /**
-     * @return Collection<int, StarTransaction>
+     * @return Collection<int, StarTransaction> Transactions in chronological order.
      */
     public function getTransactions(): Collection
     {
