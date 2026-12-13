@@ -262,18 +262,43 @@ $isValid = WebAppInitDataValidator::isValid(
 
 ## Error Handling
 
-All SDK exceptions inherit from `TelegramSDKException`, so you can catch once or
-handle specific types:
+Catch specific Bot API failures before the general `TelegramResponseException`.
+All response exceptions still extend `TelegramSDKException`. In async mode,
+catch around the call to the returned closure, where the response is resolved.
 
 ```php
-use Telegram\Bot\Exceptions\TelegramSDKException;
+use Telegram\Bot\Exceptions\TelegramInvalidFileIdException;
+use Telegram\Bot\Exceptions\TelegramInvalidMediaException;
+use Telegram\Bot\Exceptions\TelegramRateLimitException;
+use Telegram\Bot\Exceptions\TelegramResponseException;
+use Telegram\Bot\Exceptions\TelegramSendPermissionException;
 
 try {
-    $api->sendMessage(['chat_id' => 1, 'text' => 'Hello']);
-} catch (TelegramSDKException $e) {
-    // handle errors
+    $api->sendAudio(['chat_id' => $chatId, 'audio' => $storedFileId]);
+} catch (TelegramInvalidFileIdException|TelegramInvalidMediaException $e) {
+    // This request used a stored ID. Try another source if available.
+} catch (TelegramSendPermissionException $e) {
+    // The chat restricts this kind of message. Keep the file ID.
+} catch (TelegramRateLimitException $e) {
+    $seconds = $e->retryAfter(); // May be null.
+} catch (TelegramResponseException $e) {
+    throw $e; // Unhandled Bot API response.
 }
 ```
+
+The SDK uses the API error code, response parameters and known descriptions.
+It preserves the original description, code, response and previous exception.
+Unknown descriptions can still reach the base exception. A transport failure
+without an HTTP response can throw the original Guzzle exception.
+
+- `TelegramChatMigratedException` exposes the new ID through
+  `getResponseParameters()->getMigrateToChatId()` when supplied.
+- `TelegramUserUnreachableException` covers blocked bots, kicked bots,
+  deactivated users and missing chats. A send restriction belongs to
+  `TelegramPermissionDeniedException` instead.
+- Other [response exceptions](src/Exceptions) cover message edits, invalid
+  queries, file size and URL errors, conflicts and server failures.
+  `Cause::sendPermissionDenied()` also returns a reusable predicate.
 
 ## Documentation
 

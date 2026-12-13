@@ -54,52 +54,81 @@ class TelegramResponseException extends TelegramSDKException
         $code = $data['error_code'] ?? -1;
         $message = $data['description'] ?? 'Unknown error from API.';
 
-        $exception = $response->getRequestException()
-            ? new static($response, $message, $code, $response->getRequestException())
-            : new static($response, $message, $code);
+        $previous = $response->getRequestException();
+        $exception = new static($response, $message, $code, $previous);
+        $class = static::resolveException($exception);
 
-        if (Cause::botWasBlockedOrKicked($exception)) {
-            $exceptionClass = TelegramUserUnreachableException::class;
-
-            return $response->getRequestException()
-                ? new $exceptionClass($response, $message, $code, $response->getRequestException())
-                : new $exceptionClass($response, $message, $code);
-        }
-
-        $exceptionClass = match ($code) {
-            404 => TelegramNotFoundException::class,
-            403 => static::class,
-            401 => TelegramUnauthorizedException::class,
-            400 => static::resolveBadRequestException($message),
-            default => static::class,
-        };
-
-        if ($exceptionClass === static::class) {
-            return $exception;
-        }
-
-        return $response->getRequestException()
-            ? new $exceptionClass($response, $message, $code, $response->getRequestException())
-            : new $exceptionClass($response, $message, $code);
-
+        return $class === static::class ? $exception : new $class($response, $message, $code, $previous);
     }
 
     /**
-     * Resolve the appropriate exception class for a 400 Bad Request response.
-     *
-     * @return class-string<TelegramResponseException>
+     * @param  TelegramResponseException  $error  The original Bot API error.
+     * @return class-string<TelegramResponseException> A catchable subtype or the original class.
+     */
+    protected static function resolveException(TelegramResponseException $error): string
+    {
+        $code = $error->getCode();
+        $parameters = $error->getResponseData()['parameters'] ?? [];
+        $message = strtolower($error->getMessage());
+
+        return match (true) {
+            $code === 429 || ($parameters['retry_after'] ?? 0) > 0 => TelegramRateLimitException::class,
+            isset($parameters['migrate_to_chat_id']) => TelegramChatMigratedException::class,
+            $code === 401 => TelegramUnauthorizedException::class,
+            $code === 404 => TelegramNotFoundException::class,
+            $code === 409 => TelegramConflictException::class,
+            $code >= 500 && $code < 600 => TelegramServerException::class,
+            str_contains($message, 'bot was blocked by the user') => TelegramBotBlockedException::class,
+            str_contains($message, 'user is deactivated') => TelegramUserDeactivatedException::class,
+            Cause::botWasKicked($error) => TelegramBotKickedException::class,
+            Cause::botWasBlockedOrKicked($error) => TelegramUserUnreachableException::class,
+            Cause::sendPermissionDenied($error) => TelegramSendPermissionException::class,
+            $code === 403 => TelegramPermissionDeniedException::class,
+            $code === 400 => static::resolveBadRequestException($error->getMessage()),
+            default => static::class,
+        };
+    }
+
+    /**
+     * @param  string  $message  Original Telegram description.
+     * @return class-string<TelegramResponseException> Exception for a recognized 400 response.
      */
     protected static function resolveBadRequestException(string $message): string
     {
-        if (str_contains($message, 'chat not found')) {
+        $reason = preg_replace('/^bad request:\s*/', '', strtolower(trim($message)));
+
+        if (str_contains($reason, 'chat not found')) {
             return TelegramChatNotFoundException::class;
         }
 
-        if (str_contains($message, 'PARTICIPANT_ID_INVALID') || str_contains($message, 'user not found')) {
+        if (str_contains($reason, 'participant_id_invalid') || str_contains($reason, 'user not found')) {
             return TelegramInvalidUserIdException::class;
         }
 
-        return static::class;
+        return match ($reason) {
+            'user_id_invalid' => TelegramInvalidUserIdException::class,
+            'group chat was upgraded to a supergroup chat' => TelegramChatMigratedException::class,
+            'chat_admin_required' => TelegramPermissionDeniedException::class,
+            'media_file_invalid' => TelegramInvalidMediaException::class,
+            'file is too big' => TelegramFileTooLargeException::class,
+            'file must be non-empty' => TelegramEmptyFileException::class,
+            'failed to get http url content', 'wrong http url specified',
+            'wrong type of the web page content' => TelegramFileUrlException::class,
+            'message to edit not found', 'message to delete not found', 'message to forward not found',
+            'message to reply not found', 'message to copy not found' => TelegramMessageNotFoundException::class,
+            'message_id_invalid' => TelegramInvalidMessageIdException::class,
+            'query_id_invalid', 'query id is invalid' => TelegramInvalidQueryException::class,
+            'message is too long', 'message caption is too long' => TelegramMessageTooLongException::class,
+            default => match (true) {
+                str_starts_with($reason, 'not enough rights ') => TelegramPermissionDeniedException::class,
+                str_starts_with($reason, 'wrong file identifier'),
+                str_starts_with($reason, 'wrong remote file id specified') => TelegramInvalidFileIdException::class,
+                str_starts_with($reason, 'message is not modified') => TelegramMessageNotModifiedException::class,
+                str_starts_with($reason, 'query is too old') => TelegramQueryExpiredException::class,
+                str_starts_with($reason, "can't parse entities") => TelegramEntityParseException::class,
+                default => static::class,
+            },
+        };
     }
 
     /**

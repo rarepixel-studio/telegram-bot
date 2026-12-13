@@ -35,6 +35,33 @@ class Cause
         return is_null($e) ? $closure : $closure($e);
     }
 
+    /**
+     * Match content-specific send restrictions without marking a user as unreachable.
+     *
+     * @param  \Throwable|null  $e  The error, or null to return a predicate.
+     * @return bool|\Closure True for send restrictions, or a reusable predicate.
+     */
+    public static function sendPermissionDenied(?\Throwable $e = null): bool|\Closure
+    {
+        $matches = static function (\Throwable $error): bool {
+            if (! $error instanceof TelegramSDKException) {
+                return false;
+            }
+
+            if ($error instanceof TelegramResponseException && ! in_array($error->getCode(), [400, 403], true)) {
+                return false;
+            }
+
+            $reason = preg_replace('/^(bad request|forbidden):\s*/', '', strtolower(trim($error->getMessage())));
+
+            return str_starts_with($reason, 'not enough rights to send ')
+                || $reason === 'chat_write_forbidden'
+                || preg_match('/^chat_send_[a-z_]+_forbidden$/D', $reason) === 1;
+        };
+
+        return $e === null ? $matches : $matches($e);
+    }
+
     public static function invalidChat(?\Throwable $e = null): bool|\Closure
     {
         $closure = function (\Throwable $e) {
