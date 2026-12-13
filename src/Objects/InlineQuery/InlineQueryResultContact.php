@@ -2,6 +2,8 @@
 
 namespace Telegram\Bot\Objects\InlineQuery;
 
+use Telegram\Bot\Traits\HasOptionalInlineThumbnail;
+
 /**
  * Class InlineQueryResultContact.
  *
@@ -11,6 +13,8 @@ namespace Telegram\Bot\Objects\InlineQuery;
  */
 class InlineQueryResultContact extends InlineQueryResult
 {
+    use HasOptionalInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -47,29 +51,5 @@ class InlineQueryResultContact extends InlineQueryResult
     public function getVcard(): ?string
     {
         return $this->items['vcard'] ?? null;
-    }
-
-    /**
-     * (Optional). URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): ?string
-    {
-        return $this->items['thumb_url'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail width.
-     */
-    public function getThumbWidth(): ?int
-    {
-        return $this->items['thumb_width'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail height.
-     */
-    public function getThumbHeight(): ?int
-    {
-        return $this->items['thumb_height'] ?? null;
     }
 }

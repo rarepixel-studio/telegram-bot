@@ -13,6 +13,7 @@ class ShippingQuery extends BaseObject
     public function relations(): array
     {
         return [
+            'from' => User::class,
             'shipping_address' => ShippingAddress::class,
         ];
     }
@@ -26,11 +27,13 @@ class ShippingQuery extends BaseObject
     }
 
     /**
-     * User who sent the query.
+     * @return User The user who sent the shipping query.
+     *
+     * @see https://core.telegram.org/bots/api#shippingquery
      */
     public function getFrom(): User
     {
-        return $this->items['from'];
+        return $this->objectField('from');
     }
 
     /**

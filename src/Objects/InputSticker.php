@@ -24,9 +24,11 @@ class InputSticker extends BaseObject
     }
 
     /**
-     * The added sticker. Pass a file_id as a String to send a file that exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data.
+     * @return InputFileInterface|string The upload, file ID, URL, or multipart attachment reference.
+     *
+     * @see https://core.telegram.org/bots/api#inputsticker
      */
-    public function getSticker(): InputFile
+    public function getSticker(): InputFileInterface|string
     {
         return $this->items['sticker'];
     }
@@ -54,6 +56,7 @@ class InputSticker extends BaseObject
     {
         return $this->items['keywords'] ?? null;
     }
+
     /**
      * @throws TelegramSDKException
      */

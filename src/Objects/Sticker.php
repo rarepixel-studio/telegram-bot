@@ -2,6 +2,8 @@
 
 namespace Telegram\Bot\Objects;
 
+use Telegram\Bot\Traits\HasThumbnail;
+
 /**
  * Class Sticker.
  *
@@ -9,13 +11,15 @@ namespace Telegram\Bot\Objects;
  */
 class Sticker extends BaseObject
 {
+    use HasThumbnail;
+
     /**
      * {@inheritdoc}
      */
     public function relations(): array
     {
         return [
-            'thumbnail' => PhotoSize::class,
+            ...$this->thumbnailRelations(),
             'premium_animation' => File::class,
             'mask_position' => MaskPosition::class,
         ];
@@ -75,14 +79,6 @@ class Sticker extends BaseObject
     public function getIsVideo(): bool
     {
         return $this->items['is_video'];
-    }
-
-    /**
-     * (Optional). Sticker thumbnail in the .WEBP or .JPG format.
-     */
-    public function getThumbnail(): ?PhotoSize
-    {
-        return $this->items['thumbnail'] ?? null;
     }
 
     /**

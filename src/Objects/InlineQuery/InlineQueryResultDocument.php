@@ -4,6 +4,7 @@ namespace Telegram\Bot\Objects\InlineQuery;
 
 use Illuminate\Support\Collection;
 use Telegram\Bot\Objects\MessageEntity;
+use Telegram\Bot\Traits\HasOptionalInlineThumbnail;
 
 /**
  * Class InlineQueryResultDocument.
@@ -14,6 +15,8 @@ use Telegram\Bot\Objects\MessageEntity;
  */
 class InlineQueryResultDocument extends InlineQueryResult
 {
+    use HasOptionalInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -92,29 +95,5 @@ class InlineQueryResultDocument extends InlineQueryResult
     public function getDescription(): ?string
     {
         return $this->items['description'] ?? null;
-    }
-
-    /**
-     * (Optional). URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): ?string
-    {
-        return $this->items['thumb_url'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail width.
-     */
-    public function getThumbWidth(): ?int
-    {
-        return $this->items['thumb_width'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail height.
-     */
-    public function getThumbHeight(): ?int
-    {
-        return $this->items['thumb_height'] ?? null;
     }
 }

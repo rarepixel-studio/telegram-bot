@@ -3,6 +3,7 @@
 namespace Telegram\Bot\Objects;
 
 use Closure;
+use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -42,6 +43,40 @@ abstract class BaseObject extends Collection
     abstract public function relations(): array;
 
     /**
+     * Convert nested objects without constructing another instance through Collection::map().
+     *
+     * @return array<array-key, mixed> The original fields with their relations converted to arrays.
+     */
+    public function toArray(): array
+    {
+        return array_map(self::arrayValue(...), $this->items);
+    }
+
+    private static function arrayValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map(self::arrayValue(...), $value);
+        }
+
+        return $value instanceof Arrayable ? $value->toArray() : $value;
+    }
+
+    /**
+     * Older queued objects can contain raw arrays for relations added after serialization.
+     *
+     * @param  string  $field  Name of a single-object relation.
+     * @return BaseObject|null The hydrated object, if present.
+     */
+    protected function objectField(string $field): ?BaseObject
+    {
+        if (is_array($this->items[$field] ?? null)) {
+            $this->items[$field] = $this->mapRelation($this->relations()[$field], $this->items[$field]);
+        }
+
+        return $this->items[$field] ?? null;
+    }
+
+    /**
      * Map property relatives to appropriate objects.
      */
     public function mapRelatives(): array|false
@@ -55,14 +90,22 @@ abstract class BaseObject extends Collection
         $results = $this->all();
         foreach ($results as $key => $data) {
             if (is_array($data) && array_key_exists($key, $relations)) {
-                $class = $relations[$key];
-                $results[$key] = $class instanceof Closure
-                    ? $class($data)
-                    : $this->recursiveMapRelatives($class, $data);
+                $results[$key] = $this->mapRelation($relations[$key], $data);
             }
         }
 
         return $this->items = $results;
+    }
+
+    /**
+     * @param  class-string<BaseObject>|Closure(array): mixed  $relation  Class or factory for this field.
+     * @param  array<array-key, mixed>  $data  Raw Telegram payload.
+     */
+    private function mapRelation(string|Closure $relation, array $data): mixed
+    {
+        return $relation instanceof Closure
+            ? $relation($data)
+            : $this->recursiveMapRelatives($relation, $data);
     }
 
     protected function recursiveMapRelatives(string $class, mixed $data): Collection|BaseObject

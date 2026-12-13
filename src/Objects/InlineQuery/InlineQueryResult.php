@@ -10,6 +10,39 @@ use Telegram\Bot\Objects\InlineKeyboardMarkup;
 abstract class InlineQueryResult extends InlineBaseObject
 {
     /**
+     * @return array<string, mixed> Result data using Telegram's current thumbnail field names.
+     */
+    public function toArray(): array
+    {
+        return $this->withCurrentThumbnailFields(parent::toArray());
+    }
+
+    /**
+     * @return array<string, mixed> Result data for direct JSON encoding.
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->withCurrentThumbnailFields(parent::jsonSerialize());
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields  Serialized inline result.
+     * @return array<string, mixed>
+     */
+    private function withCurrentThumbnailFields(array $fields): array
+    {
+        foreach (['url', 'width', 'height', 'mime_type'] as $suffix) {
+            $legacy = 'thumb_'.$suffix;
+            if (array_key_exists($legacy, $fields)) {
+                $fields['thumbnail_'.$suffix] ??= $fields[$legacy];
+                unset($fields[$legacy]);
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function relations(): array

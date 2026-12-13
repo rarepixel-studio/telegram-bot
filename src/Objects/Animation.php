@@ -8,14 +8,6 @@ namespace Telegram\Bot\Objects;
 class Animation extends Document
 {
     /**
-     * {@inheritdoc}
-     */
-    public function relations(): array
-    {
-        return [];
-    }
-
-    /**
      * Video width as defined by sender.
      */
     public function getWidth(): int

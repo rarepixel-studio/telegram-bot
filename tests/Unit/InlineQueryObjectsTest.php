@@ -28,9 +28,84 @@ use Telegram\Bot\Objects\InputContent\InputTextMessageContent;
 use Telegram\Bot\Objects\LabeledPrice;
 use Telegram\Bot\Objects\LinkPreviewOptions;
 use Telegram\Bot\Objects\MessageEntity;
+use Telegram\Bot\Requests\AnswerInlineQueryRequest;
 
 class InlineQueryObjectsTest extends TestCase
 {
+    /**
+     * @return array<string, array{class-string, array<string, string|int>}>
+     */
+    public static function thumbnailResults(): array
+    {
+        $dimensions = ['width' => 120, 'height' => 90];
+        $mime = ['mime_type' => 'image/gif'];
+
+        return [
+            'article' => [InlineQueryResultArticle::class, $dimensions],
+            'contact' => [InlineQueryResultContact::class, $dimensions],
+            'document' => [InlineQueryResultDocument::class, $dimensions],
+            'location' => [InlineQueryResultLocation::class, $dimensions],
+            'venue' => [InlineQueryResultVenue::class, $dimensions],
+            'gif' => [InlineQueryResultGif::class, $mime],
+            'mpeg4 gif' => [InlineQueryResultMpeg4Gif::class, $mime],
+            'photo' => [InlineQueryResultPhoto::class, []],
+            'video' => [InlineQueryResultVideo::class, []],
+        ];
+    }
+
+    /**
+     * @dataProvider thumbnailResults
+     *
+     * @param  class-string  $class  Inline result type.
+     * @param  array<string, string|int>  $metadata  Additional thumbnail fields.
+     */
+    public function test_it_reads_both_thumbnail_spellings_and_sends_current_names(string $class, array $metadata): void
+    {
+        $current = ['thumbnail_url' => 'https://example.org/preview.jpg'];
+        $legacy = ['thumb_url' => $current['thumbnail_url']];
+        foreach ($metadata as $key => $value) {
+            $current['thumbnail_'.$key] = $value;
+            $legacy['thumb_'.$key] = $value;
+        }
+
+        foreach ([$current, $legacy, $current + ['thumb_url' => 'old']] as $fields) {
+            $result = new $class($fields);
+            $this->assertSame($current['thumbnail_url'], $result->getThumbUrl());
+            $this->assertSame($result->getThumbUrl(), $result->getThumbnailUrl());
+
+            if (isset($metadata['width'])) {
+                $this->assertSame($metadata['width'], $result->getThumbnailWidth());
+                $this->assertSame($metadata['height'], $result->getThumbnailHeight());
+                $this->assertSame($result->getThumbnailWidth(), $result->getThumbWidth());
+                $this->assertSame($result->getThumbnailHeight(), $result->getThumbHeight());
+            }
+            if (isset($metadata['mime_type'])) {
+                $this->assertSame($metadata['mime_type'], $result->getThumbnailMimeType());
+                $this->assertSame($result->getThumbnailMimeType(), $result->getThumbMimeType());
+            }
+
+            $expected = $current + ['type' => $result->getType()];
+            $this->assertEquals($expected, $result->toArray());
+            $this->assertEquals($expected, $result->jsonSerialize());
+            $response = (new AnswerInlineQueryRequest('query', [$result]))->toArray();
+            $this->assertEquals([$expected], json_decode($response['results'], true));
+        }
+    }
+
+    public function test_it_supports_optional_thumbnail_fields_and_legacy_setters(): void
+    {
+        $result = new InlineQueryResultArticle;
+        $this->assertNull($result->getThumbnailUrl());
+        $this->assertNull($result->getThumbHeight());
+        $this->assertNull($result->getThumbnailWidth());
+        $this->assertNull((new InlineQueryResultGif)->getThumbnailMimeType());
+
+        $result->setThumbUrl('https://example.org/preview.jpg')->setThumbWidth(120);
+        $this->assertSame('https://example.org/preview.jpg', $result->getThumbnailUrl());
+        $this->assertSame(120, $result->toArray()['thumbnail_width']);
+        $this->assertArrayNotHasKey('thumb_url', $result->toArray());
+    }
+
     /**
      * @dataProvider inlineQueryResultTypes
      */

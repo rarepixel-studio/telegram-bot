@@ -4,6 +4,7 @@ namespace Telegram\Bot\Objects\InlineQuery;
 
 use Illuminate\Support\Collection;
 use Telegram\Bot\Objects\MessageEntity;
+use Telegram\Bot\Traits\HasRequiredInlineThumbnail;
 
 /**
  * Class InlineQueryResultPhoto.
@@ -14,6 +15,8 @@ use Telegram\Bot\Objects\MessageEntity;
  */
 class InlineQueryResultPhoto extends InlineQueryResult
 {
+    use HasRequiredInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -36,14 +39,6 @@ class InlineQueryResultPhoto extends InlineQueryResult
     public function getPhotoUrl(): string
     {
         return $this->items['photo_url'];
-    }
-
-    /**
-     * URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): string
-    {
-        return $this->items['thumb_url'];
     }
 
     /**

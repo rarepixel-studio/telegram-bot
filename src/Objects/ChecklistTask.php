@@ -19,6 +19,7 @@ class ChecklistTask extends BaseObject
         return [
             'text_entities' => MessageEntity::class,
             'completed_by_user' => User::class,
+            'completed_by_chat' => Chat::class,
         ];
     }
 
@@ -49,11 +50,21 @@ class ChecklistTask extends BaseObject
     }
 
     /**
-     * (Optional). User that completed the task; omitted if the task wasn't completed.
+     * @return User|null The user who completed the task, if completed by a user.
      */
     public function getCompletedByUser(): ?User
     {
         return $this->items['completed_by_user'] ?? null;
+    }
+
+    /**
+     * @return Chat|null The chat that completed the task, if completed by a chat.
+     *
+     * @see https://core.telegram.org/bots/api#checklisttask
+     */
+    public function getCompletedByChat(): ?Chat
+    {
+        return $this->objectField('completed_by_chat');
     }
 
     /**

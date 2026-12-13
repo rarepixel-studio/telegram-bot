@@ -2,6 +2,8 @@
 
 namespace Telegram\Bot\Objects\InlineQuery;
 
+use Telegram\Bot\Traits\HasOptionalInlineThumbnail;
+
 /**
  * Class InlineQueryResultVenue.
  *
@@ -11,6 +13,8 @@ namespace Telegram\Bot\Objects\InlineQuery;
  */
 class InlineQueryResultVenue extends InlineQueryResult
 {
+    use HasOptionalInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -79,29 +83,5 @@ class InlineQueryResultVenue extends InlineQueryResult
     public function getGooglePlaceType(): ?string
     {
         return $this->items['google_place_type'] ?? null;
-    }
-
-    /**
-     * (Optional). URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): ?string
-    {
-        return $this->items['thumb_url'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail width.
-     */
-    public function getThumbWidth(): ?int
-    {
-        return $this->items['thumb_width'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail height.
-     */
-    public function getThumbHeight(): ?int
-    {
-        return $this->items['thumb_height'] ?? null;
     }
 }

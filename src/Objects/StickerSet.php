@@ -3,6 +3,7 @@
 namespace Telegram\Bot\Objects;
 
 use Illuminate\Support\Collection;
+use Telegram\Bot\Traits\HasThumbnail;
 
 /**
  * Class StickerSet.
@@ -11,6 +12,8 @@ use Illuminate\Support\Collection;
  */
 class StickerSet extends BaseObject
 {
+    use HasThumbnail;
+
     /**
      * {@inheritdoc}
      */
@@ -18,7 +21,7 @@ class StickerSet extends BaseObject
     {
         return [
             'stickers' => Sticker::class,
-            'thumbnail' => PhotoSize::class,
+            ...$this->thumbnailRelations(),
         ];
     }
 
@@ -70,13 +73,5 @@ class StickerSet extends BaseObject
     public function getStickers(): Collection
     {
         return $this->items['stickers'];
-    }
-
-    /**
-     * (Optional). Sticker set thumbnail.
-     */
-    public function getThumbnail(): ?PhotoSize
-    {
-        return $this->items['thumbnail'] ?? null;
     }
 }

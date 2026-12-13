@@ -4,6 +4,7 @@ namespace Telegram\Bot\Objects\InlineQuery;
 
 use Illuminate\Support\Collection;
 use Telegram\Bot\Objects\MessageEntity;
+use Telegram\Bot\Traits\HasRequiredInlineThumbnail;
 
 /**
  * Class InlineQueryResultVideo.
@@ -14,6 +15,8 @@ use Telegram\Bot\Objects\MessageEntity;
  */
 class InlineQueryResultVideo extends InlineQueryResult
 {
+    use HasRequiredInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -44,14 +47,6 @@ class InlineQueryResultVideo extends InlineQueryResult
     public function getMimeType(): string
     {
         return $this->items['mime_type'];
-    }
-
-    /**
-     * URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): string
-    {
-        return $this->items['thumb_url'];
     }
 
     /**

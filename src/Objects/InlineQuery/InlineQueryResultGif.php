@@ -4,6 +4,8 @@ namespace Telegram\Bot\Objects\InlineQuery;
 
 use Illuminate\Support\Collection;
 use Telegram\Bot\Objects\MessageEntity;
+use Telegram\Bot\Traits\HasInlineThumbnailMimeType;
+use Telegram\Bot\Traits\HasRequiredInlineThumbnail;
 
 /**
  * Class InlineQueryResultGif.
@@ -14,6 +16,9 @@ use Telegram\Bot\Objects\MessageEntity;
  */
 class InlineQueryResultGif extends InlineQueryResult
 {
+    use HasInlineThumbnailMimeType;
+    use HasRequiredInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -60,22 +65,6 @@ class InlineQueryResultGif extends InlineQueryResult
     public function getGifDuration(): ?int
     {
         return $this->items['gif_duration'] ?? null;
-    }
-
-    /**
-     * URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): string
-    {
-        return $this->items['thumb_url'];
-    }
-
-    /**
-     * (Optional). MIME type of the thumbnail.
-     */
-    public function getThumbMimeType(): ?string
-    {
-        return $this->items['thumb_mime_type'] ?? null;
     }
 
     /**

@@ -2,30 +2,21 @@
 
 namespace Telegram\Bot\Objects;
 
+use Telegram\Bot\Traits\HasThumbnail;
+
 /**
  * Class Audio. *
  */
 class Audio extends BaseObject
 {
+    use HasThumbnail;
+
     /**
      * {@inheritdoc}
      */
     public function relations(): array
     {
-        return [
-            'thumb' => PhotoSize::class,
-            'thumbnail' => PhotoSize::class,
-        ];
-    }
-
-    /**
-     * Map through a plain collection so array conversion does not hydrate the cover again.
-     *
-     * @return array<string, mixed> Audio data with plain thumbnail arrays.
-     */
-    public function toArray(): array
-    {
-        return $this->collect()->toArray();
+        return $this->thumbnailRelations();
     }
 
     /**
@@ -74,31 +65,5 @@ class Audio extends BaseObject
     public function getFileSize(): ?int
     {
         return $this->items['file_size'] ?? null;
-    }
-
-    /**
-     * Legacy alias for getThumbnail().
-     *
-     * @return PhotoSize|null The album cover thumbnail, if available.
-     *
-     * @see https://core.telegram.org/bots/api#audio
-     */
-    public function getThumb(): ?PhotoSize
-    {
-        return $this->getThumbnail();
-    }
-
-    /**
-     * Older serialized audio objects can still contain unmapped cover arrays.
-     *
-     * @return PhotoSize|null The album cover thumbnail, if available.
-     *
-     * @see https://core.telegram.org/bots/api#audio
-     */
-    public function getThumbnail(): ?PhotoSize
-    {
-        $thumbnail = $this->items['thumbnail'] ?? $this->items['thumb'] ?? null;
-
-        return is_array($thumbnail) ? PhotoSize::fromArray($thumbnail) : $thumbnail;
     }
 }

@@ -16,6 +16,7 @@ class ManagedBotUpdated extends BaseObject
     {
         return [
             'user' => User::class,
+            'bot' => User::class,
             'bot_user' => User::class,
         ];
     }
@@ -29,10 +30,20 @@ class ManagedBotUpdated extends BaseObject
     }
 
     /**
-     * The bot user.
+     * @return User The managed bot whose details changed.
+     *
+     * @see https://core.telegram.org/bots/api#managedbotupdated
+     */
+    public function getBot(): User
+    {
+        return $this->objectField('bot') ?? $this->objectField('bot_user');
+    }
+
+    /**
+     * @return User The managed bot, also available through getBot().
      */
     public function getBotUser(): User
     {
-        return $this->items['bot_user'];
+        return $this->getBot();
     }
 }

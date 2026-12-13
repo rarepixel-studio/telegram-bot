@@ -33,6 +33,7 @@ class Update extends BaseObject
             'callback_query' => CallbackQuery::class,
             'shipping_query' => ShippingQuery::class,
             'pre_checkout_query' => PreCheckOutQuery::class,
+            'pre_check_out_query' => PreCheckOutQuery::class,
             'purchased_paid_media' => PaidMediaPurchased::class,
             'poll' => Poll::class,
             'poll_answer' => PollAnswer::class,
@@ -96,9 +97,11 @@ class Update extends BaseObject
             'stopped_message_generation',
         ];
 
-        return $this->keys()
+        $type = $this->keys()
             ->intersect($types)
             ->pop();
+
+        return $type ?? ($this->has('pre_check_out_query') ? 'pre_checkout_query' : null);
     }
 
     /**
@@ -168,6 +171,8 @@ class Update extends BaseObject
             return $this->getGuestMessage()->getFrom();
         } elseif ($this->has('shipping_query')) {
             return $this->getShippingQuery()->getFrom();
+        } elseif ($query = $this->getPreCheckOutQuery()) {
+            return $query->getFrom();
         }
 
         return $this->getWidgetQuery()?->getFrom() ?? $this->getSharedWidgetQuery()?->getFrom();
@@ -302,11 +307,13 @@ class Update extends BaseObject
     }
 
     /**
-     * (Optional). New incoming pre-checkout query. Contains full information about checkout.
+     * @return PreCheckOutQuery|null The incoming pre-checkout query, if present.
+     *
+     * @see https://core.telegram.org/bots/api#update
      */
     public function getPreCheckOutQuery(): ?PreCheckOutQuery
     {
-        return $this->items['pre_check_out_query'] ?? null;
+        return $this->objectField('pre_checkout_query') ?? $this->objectField('pre_check_out_query');
     }
 
     /**

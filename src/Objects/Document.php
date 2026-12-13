@@ -2,19 +2,21 @@
 
 namespace Telegram\Bot\Objects;
 
+use Telegram\Bot\Traits\HasThumbnail;
+
 /**
  * Class Document. *
  */
 class Document extends BaseObject
 {
+    use HasThumbnail;
+
     /**
      * {@inheritdoc}
      */
     public function relations(): array
     {
-        return [
-            'thumb' => PhotoSize::class,
-        ];
+        return $this->thumbnailRelations();
     }
 
     /**
@@ -23,14 +25,6 @@ class Document extends BaseObject
     public function getFileId(): string
     {
         return $this->items['file_id'];
-    }
-
-    /**
-     * (Optional). Document thumbnail as defined by sender.
-     */
-    public function getThumb(): ?PhotoSize
-    {
-        return $this->items['thumb'] ?? null;
     }
 
     /**

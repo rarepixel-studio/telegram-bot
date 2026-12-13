@@ -3,20 +3,22 @@
 namespace Telegram\Bot\Objects;
 
 use Illuminate\Support\Collection;
+use Telegram\Bot\Traits\HasThumbnail;
 
 /**
  * Class Video. *
  */
 class Video extends BaseObject
 {
+    use HasThumbnail;
+
     /**
      * {@inheritdoc}
      */
     public function relations(): array
     {
         return [
-            'thumb' => PhotoSize::class,
-            'thumbnail' => PhotoSize::class,
+            ...$this->thumbnailRelations(),
             'cover' => PhotoSize::class,
             'qualities' => VideoQuality::class,
         ];
@@ -61,24 +63,6 @@ class Video extends BaseObject
     public function getDuration(): int
     {
         return $this->items['duration'];
-    }
-
-    /**
-     * (Optional). Video thumbnail.
-     *
-     * @deprecated Use getThumbnail() instead
-     */
-    public function getThumb(): ?PhotoSize
-    {
-        return $this->items['thumb'] ?? null;
-    }
-
-    /**
-     * (Optional). Video thumbnail.
-     */
-    public function getThumbnail(): ?PhotoSize
-    {
-        return $this->items['thumbnail'] ?? null;
     }
 
     /**

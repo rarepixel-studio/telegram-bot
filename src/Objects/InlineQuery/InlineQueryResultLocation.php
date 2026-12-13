@@ -2,6 +2,8 @@
 
 namespace Telegram\Bot\Objects\InlineQuery;
 
+use Telegram\Bot\Traits\HasOptionalInlineThumbnail;
+
 /**
  * Class InlineQueryResultLocation.
  *
@@ -11,6 +13,8 @@ namespace Telegram\Bot\Objects\InlineQuery;
  */
 class InlineQueryResultLocation extends InlineQueryResult
 {
+    use HasOptionalInlineThumbnail;
+
     public function __construct($params = [])
     {
         parent::__construct($params);
@@ -71,29 +75,5 @@ class InlineQueryResultLocation extends InlineQueryResult
     public function getProximityAlertRadius(): ?int
     {
         return $this->items['proximity_alert_radius'] ?? null;
-    }
-
-    /**
-     * (Optional). URL of the thumbnail for the result.
-     */
-    public function getThumbUrl(): ?string
-    {
-        return $this->items['thumb_url'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail width.
-     */
-    public function getThumbWidth(): ?int
-    {
-        return $this->items['thumb_width'] ?? null;
-    }
-
-    /**
-     * (Optional). Thumbnail height.
-     */
-    public function getThumbHeight(): ?int
-    {
-        return $this->items['thumb_height'] ?? null;
     }
 }

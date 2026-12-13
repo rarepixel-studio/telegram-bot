@@ -75,6 +75,7 @@ class Message extends BaseObject
             'users_shared' => UsersShared::class,
             'chat_shared' => ChatShared::class,
             'gift' => GiftInfo::class,
+            'gift_upgrade_sent' => GiftInfo::class,
             'unique_gift' => UniqueGiftInfo::class,
             'write_access_allowed' => WriteAccessAllowed::class,
             'checklist_tasks_done' => ChecklistTasksDone::class,
@@ -361,6 +362,7 @@ class Message extends BaseObject
             'users_shared',
             'chat_shared',
             'gift',
+            'gift_upgrade_sent',
             'unique_gift',
             'write_access_allowed',
             'passport_data',
@@ -1048,6 +1050,16 @@ class Message extends BaseObject
     public function getGift(): ?GiftInfo
     {
         return $this->items['gift'] ?? null;
+    }
+
+    /**
+     * @return GiftInfo|null The gift whose upgrade was purchased after delivery.
+     *
+     * @see https://core.telegram.org/bots/api#message
+     */
+    public function getGiftUpgradeSent(): ?GiftInfo
+    {
+        return $this->objectField('gift_upgrade_sent');
     }
 
     /**

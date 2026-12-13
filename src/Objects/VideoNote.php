@@ -2,19 +2,21 @@
 
 namespace Telegram\Bot\Objects;
 
+use Telegram\Bot\Traits\HasThumbnail;
+
 /**
  * Class VideoNote. *
  */
 class VideoNote extends BaseObject
 {
+    use HasThumbnail;
+
     /**
      * {@inheritdoc}
      */
     public function relations(): array
     {
-        return [
-            'thumb' => PhotoSize::class,
-        ];
+        return $this->thumbnailRelations();
     }
 
     /**
@@ -39,14 +41,6 @@ class VideoNote extends BaseObject
     public function getDuration(): int
     {
         return $this->items['duration'];
-    }
-
-    /**
-     * (Optional). Video thumbnail.
-     */
-    public function getThumb(): ?PhotoSize
-    {
-        return $this->items['thumb'] ?? null;
     }
 
     /**
