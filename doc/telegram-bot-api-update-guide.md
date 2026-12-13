@@ -81,5 +81,41 @@ Add the following where applicable:
 - [ ] Api wrappers, objects, relations, and enums are updated.
 - [ ] PHPDoc includes required `@param`, `@return`, and `@throws`.
 - [ ] Tests exist and pass for new behavior.
+- [ ] Incoming update changes have a mixed-batch test covering nested variants and the following update.
 - [ ] `vendor/bin/pint --dirty` has been run.
 - [ ] `doc/telegram-bot-api-type-groups.md` reflects any new types.
+
+## How the AI agent missed the polling failure on 2026-12-13
+
+The AI agent's pre-release testing was insufficient. The agent reviewed object hydration without
+testing a chat background inside a `getUpdates()` response. The faulty mapping was present
+in the initial commit (`892b0a4`) and survived the hydration changes in `54377b9`.
+
+At `701a97e`, the [polling test](../tests/Unit/UpdateWebhookMethodsTest.php) supplied two updates
+containing only `update_id`. Its four assertions checked the collection, count, first object and
+first ID. Neither update contained a message. No test exercised `chat_background_set` or its
+nested fill. The agent missed that the SDK could recognize the field but fail to construct it.
+
+[ChatBackground](../src/Objects/ChatBackground.php) mapped `type` to the abstract `BackgroundType`.
+The inherited `BaseObject::fromArray()` called `new static($data)` and PHP threw
+`Cannot instantiate abstract class Telegram\Bot\Objects\BackgroundType`. Nested fills had the
+same defect. [getUpdates()](../src/Traits/ApiMethodWrappers.php) constructs every update before
+returning the collection. One such message prevented the entire batch from reaching the caller.
+In production the poller repeatedly exited, the offset stayed fixed and later requests went unanswered.
+
+### What would have caught it
+
+We replayed the tests offline on PHP 8.3.33 with mocked Telegram responses. The original polling
+test passed all four assertions against `701a97e`. On the same code the new
+[mixed-batch regression test](../tests/Unit/ChatBackgroundTest.php) reproduced the production
+error with a synthetic text message, a background pattern with a nested gradient, then `/start`.
+The exact production payload was never needed.
+
+Fix `a426ec7` selects concrete background and fill classes by `type` and preserves unknown variants.
+All three background tests passed with 21 assertions. They check that the entire batch survives
+in order, the nested objects survive serialization and the following `/start` remains readable.
+
+For future changes to incoming updates, exercise each affected relation through its parent objects.
+Use a mocked `getUpdates()` batch with ordinary messages before and after the service message.
+Check the concrete types, nested fields, unknown variants and full batch order. Record which
+variants were tested and identify any gaps in the review.

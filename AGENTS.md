@@ -230,6 +230,9 @@ public function sendMessage(array $params): Message|Closure
 - All new code must have corresponding tests.
 - Gradually improve coverage of existing code.
 - Use coverage reporting tools to identify gaps.
+- When changing incoming update handling, test a mixed `getUpdates()` batch with the affected nested fields
+  between two ordinary messages. Verify the full batch and report any untested variants. See the
+  [2026-12-13 AI testing failure](doc/telegram-bot-api-update-guide.md#how-the-ai-agent-missed-the-polling-failure-on-2026-12-13).
 
 ### Test Structure
 
