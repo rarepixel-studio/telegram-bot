@@ -12,7 +12,20 @@ class Audio extends BaseObject
      */
     public function relations(): array
     {
-        return [];
+        return [
+            'thumb' => PhotoSize::class,
+            'thumbnail' => PhotoSize::class,
+        ];
+    }
+
+    /**
+     * Map through a plain collection so array conversion does not hydrate the cover again.
+     *
+     * @return array<string, mixed> Audio data with plain thumbnail arrays.
+     */
+    public function toArray(): array
+    {
+        return $this->collect()->toArray();
     }
 
     /**
@@ -64,10 +77,28 @@ class Audio extends BaseObject
     }
 
     /**
-     * (Optional). Thumbnail of the album cover to which the music file belongs
+     * Legacy alias for getThumbnail().
+     *
+     * @return PhotoSize|null The album cover thumbnail, if available.
+     *
+     * @see https://core.telegram.org/bots/api#audio
      */
     public function getThumb(): ?PhotoSize
     {
-        return $this->items['thumb'] ?? null;
+        return $this->getThumbnail();
+    }
+
+    /**
+     * Older serialized audio objects can still contain unmapped cover arrays.
+     *
+     * @return PhotoSize|null The album cover thumbnail, if available.
+     *
+     * @see https://core.telegram.org/bots/api#audio
+     */
+    public function getThumbnail(): ?PhotoSize
+    {
+        $thumbnail = $this->items['thumbnail'] ?? $this->items['thumb'] ?? null;
+
+        return is_array($thumbnail) ? PhotoSize::fromArray($thumbnail) : $thumbnail;
     }
 }
