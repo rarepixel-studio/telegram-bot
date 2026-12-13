@@ -28,6 +28,19 @@ use Telegram\Bot\TelegramResponse;
 class RequestExecutionCompatibilityTest extends TestCase
 {
     /**
+     * Load every request so PHP checks the interface even for methods without execution tests.
+     */
+    public function test_it_can_load_all_sdk_request_classes(): void
+    {
+        $files = glob(dirname(__DIR__, 2).'/src/Requests/*Request.php');
+        $this->assertNotEmpty($files);
+        foreach ($files as $file) {
+            $class = 'Telegram\\Bot\\Requests\\'.basename($file, '.php');
+            $this->assertTrue(is_subclass_of($class, ApiRequestInterface::class), $class);
+        }
+    }
+
+    /**
      * @param  string  $method  SDK entry point returning one message.
      * @param  array<string, mixed>|ApiRequestInterface  $input  Parameters accepted by the entry point.
      *

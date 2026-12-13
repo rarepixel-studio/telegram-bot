@@ -2,8 +2,10 @@
 
 namespace Telegram\Bot\Requests;
 
+use Telegram\Bot\Exceptions\TelegramValidationException;
+
 /**
- * Class GetManagedBotTokenRequest.
+ * @link https://core.telegram.org/bots/api#getmanagedbottoken
  */
 class GetManagedBotTokenRequest extends TelegramApiRequest
 {
@@ -12,9 +14,31 @@ class GetManagedBotTokenRequest extends TelegramApiRequest
      */
     public function __construct(
         public int $botId,
-    ) {
-        $this->params = [
-            'bot_id' => $botId,
-        ];
+    ) {}
+
+    /**
+     * @return string Telegram API method name.
+     */
+    public function getMethod(): string
+    {
+        return 'getManagedBotToken';
+    }
+
+    /**
+     * @throws TelegramValidationException If the managed bot user ID is invalid.
+     */
+    public function validate(): void
+    {
+        if ($this->botId <= 0) {
+            throw new TelegramValidationException('user_id must be greater than 0');
+        }
+    }
+
+    /**
+     * @return array{user_id: int} Managed bot identifier.
+     */
+    protected function buildParams(): array
+    {
+        return ['user_id' => $this->botId];
     }
 }
