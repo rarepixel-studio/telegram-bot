@@ -222,7 +222,7 @@ public function sendMessage(array $params): Message|Closure
 - Every change must be programmatically tested.
 - Write a new test or update an existing test for each change.
 - Run the affected tests to ensure they pass before finalizing changes.
-- Run the minimum number of tests needed to ensure code quality and speed.
+- Use focused tests during development. Run the full offline suite before publishing a release.
 
 ### Test Coverage
 
@@ -230,9 +230,39 @@ public function sendMessage(array $params): Message|Closure
 - All new code must have corresponding tests.
 - Gradually improve coverage of existing code.
 - Use coverage reporting tools to identify gaps.
-- When changing incoming update handling, test a mixed `getUpdates()` batch with the affected nested fields
-  between two ordinary messages. Verify the full batch and report any untested variants. See the
-  [2026-12-13 AI testing failure](doc/telegram-bot-api-update-guide.md#how-the-ai-agent-missed-the-polling-failure-on-2026-12-13).
+
+### Required regression tests for incoming updates
+
+On 2026-12-13 a single chat background crashed polling before the SDK returned any updates. The offset stayed
+fixed and later messages went unanswered. The existing test passed because it supplied only update IDs.
+Read the [incident report](doc/telegram-bot-api-update-guide.md#how-the-ai-agent-missed-the-polling-failure-on-2026-12-13).
+
+Apply these checks whenever polling, parsing, nested objects, `relations()`, factories or serialization can
+affect an incoming update.
+
+1. Trace each affected field from `Update` through its parents using `doc/telegram-bot-api.md`. Include indirect
+   paths such as replies, pinned messages and callbacks when applicable. For a bug fix, first run the regression
+   test against the failing code and confirm the expected failure. Rerun the same test after the fix.
+2. Use `Mocker::createApiResponse($batch)->getUpdates(...)` with three ordered updates. Put a realistic nested
+   payload between an ordinary text message and a following `/start`. Include message IDs, dates and chats.
+   Use synthetic data. An ID-only fixture or a direct object constructor alone cannot verify polling.
+3. Assert the complete batch against `$updates->toArray()`, including order, IDs and payloads. Read both
+   surrounding messages through their getters. Check the middle update's type, concrete nested classes and
+   field values through public getters. Repeat the nested checks after a PHP serialization round trip.
+4. Cover every documented variant of the changed field, including nested variants. For types selected by a
+   discriminator such as `type`, exercise an unknown value with extra fields and verify the fields survive.
+   Distinguish absent fields, empty lists and empty service objects. Test legacy payloads and already hydrated
+   objects where supported.
+5. Test synchronous execution and resolve the async closure when changing shared parsing or dispatch.
+   For a new relation, verify its target can be constructed. Route abstract types through a factory that
+   selects a concrete class and preserves unknown variants. Test closure-based relations explicitly.
+6. A crash, dropped update, reordered batch or unreadable following message blocks release. Fix the mapping
+   or parser. Never hide the failure by discarding an update, advancing the offset past it or weakening assertions.
+
+Use [ChatBackgroundTest](tests/Unit/ChatBackgroundTest.php) and [PollingUpdateTest](tests/Unit/PollingUpdateTest.php)
+as examples. Keep [ObjectFactoryCompatibilityTest](tests/Unit/ObjectFactoryCompatibilityTest.php) and
+[RequestExecutionCompatibilityTest](tests/Unit/RequestExecutionCompatibilityTest.php) passing. They exercise
+class-based relations and load request classes. They cannot verify every payload or closure-based factory.
 
 ### Test Structure
 
@@ -298,11 +328,16 @@ public function test_it_handles_http_errors(): void
 
 ### Running Tests
 
-- Run tests before committing changes.
-- Use specific test filters to run only relevant tests during development.
-- Ensure all tests pass before finalizing work.
-- 
-  === pint/core rules ===
+- Run the affected tests before committing. For shared SDK changes, run
+  `php vendor/bin/phpunit --do-not-cache-result tests/Unit`.
+- Run the full offline suite with `php vendor/bin/phpunit --do-not-cache-result` in an environment with
+  `TOKEN` unset and no credentials loaded by `tests/env.php`. Live integration tests can send messages.
+  Use a dedicated test bot and chat only when live testing is authorized.
+- With Xdebug coverage mode or PCOV enabled, add `--coverage-text` to the full suite command. Inspect missed
+  lines in the affected code. Check that report generation finishes successfully, since loading untested
+  classes can itself expose fatal errors.
+- Report the commands, pass/fail/skip counts, reasons for skips, variants exercised and any gaps. Resolve
+  failures and unexpected skips before release. A skipped test provides no evidence for that behavior.
 
 ## Laravel Pint Code Formatter
 
@@ -407,15 +442,48 @@ public function sendMessage(array $params): Message
 
 ## Version Compatibility
 
-### Backward Compatibility
+### SDK versioning
 
-- Maintain backward compatibility when possible.
-- Document breaking changes clearly.
-- Use semantic versioning appropriately.
+- Preserve backward compatibility where possible. Document breaking changes and how callers should migrate.
+- Use annotated Git tags in the form `vMAJOR.MINOR.PATCH` for `rarepixel-studio/telegram-bot`. The first tag
+  was `v1.0.0`. Composer derives the package version from Git. Leave the `version` field out of `composer.json`.
+- Keep SDK versions independent of Telegram Bot API versions. Check local and remote tags before selecting
+  the next version. Review all changes since the last stable tag on the release line and use the largest
+  applicable bump. Reset lower components to zero.
+
+| Change since the previous release | Example starting from `v1.0.0` |
+| --- | --- |
+| Backward-compatible fix, such as preventing a polling crash | Patch `v1.0.1` |
+| Backward-compatible addition, such as a new optional field or method | Minor `v1.1.0` |
+| Incompatible change to a public signature, return type, payload or supported runtime | Major `v2.0.0` |
+
+For package changes, state the recommended version and any migration steps. Documentation-only and test-only
+changes usually need no tag. A routine commit or branch push does not publish a release.
+
+### Publishing a release
+
+When the user requests a release or tag, follow these steps. Substitute the chosen version and tested commit
+SHA for `<tag>` and `<sha>`.
+
+1. Check `git status --short --branch`, `git tag --sort=-version:refname` and `git ls-remote --tags --refs origin`.
+   Confirm the intended release branch (normally `main`), remote and unused tag name.
+2. Update `changelog.md` with the version, changes and any upgrade instructions. Run Pint, the affected
+   regression tests and the full offline suite. Validate the release's `composer.json` with `composer validate --strict`
+   in a clean checkout. The local ignored `composer.lock` is outside the package release.
+3. Verify the exact committed tree passed the checks and is on the intended remote branch. Create the tag with
+   `git tag -a <tag> <sha> -m "<release summary>"`. In an isolated Composer project using the local Git repository,
+   confirm that the intended version constraint selects the new tag and that its locked source reference is `<sha>`.
+4. Publish only that tag with `git push origin refs/tags/<tag>`. Verify the annotated tag and its peeled commit
+   with `git ls-remote origin 'refs/tags/<tag>' 'refs/tags/<tag>^{}'`. Report the tag and verified commit.
+   Never move, delete or force-push a published version. Issue a new version for corrections.
+5. Treat consumer upgrades separately. For example, `^1.0` accepts compatible 1.x releases and `dev-main` tracks
+   the branch. `composer install` honors the application's lock file. When an app upgrade is requested, update
+   the constraint as needed, run `composer update rarepixel-studio/telegram-bot`, verify the locked reference
+   and run the application's affected tests before committing its lock file.
 
 ### PHP Version
 
-- Target PHP 8.0+ (as per composer.json requirements).
+- Respect the PHP constraint in `composer.json` (currently `^8.1`) and the requirements of the selected dependencies.
 - Use modern PHP features when they improve code quality.
 - Document minimum PHP version requirements.
 
@@ -423,7 +491,9 @@ public function sendMessage(array $params): Message
 
 Before submitting code, ensure:
 
-- [ ] All tests pass
+- [ ] Required tests pass and skips are explained
+- [ ] Incoming update changes preserve the full mixed polling batch, including the following message
+- [ ] Releases follow the SDK versioning and publishing steps above
 - [ ] New code has corresponding tests
 - [ ] Code follows naming conventions
 - [ ] PHPDoc blocks are complete
