@@ -40,7 +40,12 @@ class TelegramApiErrorTest extends TestCase
             [400, 'Bad Request: user not found', Errors\TelegramInvalidUserIdException::class],
             [400, 'Bad Request: group chat was upgraded to a supergroup chat', Errors\TelegramChatMigratedException::class],
             [400, 'Bad Request: message to edit not found', Errors\TelegramMessageNotFoundException::class],
-            [400, 'Bad Request: message to delete not found', Errors\TelegramMessageNotFoundException::class],
+            [400, 'Bad Request: message to delete not found', Errors\TelegramMessageToDeleteNotFoundException::class],
+            [400, 'Bad Request: message to reply not found', Errors\TelegramMessageNotFoundException::class],
+            [400, 'Bad Request: TOPIC_CLOSED', Errors\TelegramTopicClosedException::class],
+            [400, 'Bad Request: TOPIC_CLOSED_SUFFIX', Errors\TelegramResponseException::class],
+            [400, 'Bad Request: message to delete not found elsewhere', Errors\TelegramResponseException::class],
+            [500, 'Bad Request: TOPIC_CLOSED', Errors\TelegramServerException::class],
             [400, 'Bad Request: message is not modified: specified new message content is the same', Errors\TelegramMessageNotModifiedException::class],
             [400, 'Bad Request: MESSAGE_ID_INVALID', Errors\TelegramInvalidMessageIdException::class],
             [400, 'Bad Request: query is too old and response timeout expired or query ID is invalid', Errors\TelegramQueryExpiredException::class],
@@ -76,6 +81,12 @@ class TelegramApiErrorTest extends TestCase
             $this->assertSame($message, $error->getResponseData()['description']);
             $this->assertSame($error->getResponse()->getRequestException(), $error->getPrevious());
         }
+    }
+
+    public function test_it_preserves_the_missing_message_catch_for_deletes(): void
+    {
+        $error = $this->error(400, 'Bad Request: message to delete not found');
+        $this->assertInstanceOf(Errors\TelegramMessageNotFoundException::class, $error);
     }
 
     public function test_it_preserves_parameters_without_depending_on_the_description(): void

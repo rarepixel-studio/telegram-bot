@@ -1,3 +1,12 @@
+# Version 1.1.0
+
+- Catch HTTP 400 `TOPIC_CLOSED` as `TelegramTopicClosedException` and
+  `message to delete not found` as `TelegramMessageToDeleteNotFoundException`.
+  The latter extends `TelegramMessageNotFoundException`. Existing catches for
+  that class and for `TelegramResponseException` continue to work.
+- Require `rarepixel-studio/telegram-bot` at `^1.1` to use the new exceptions.
+  Applications comparing exact class names should use `instanceof` for parent types.
+
 # Version 0.9.0
 - Laravel 8.x only
 - Bugfix InputFile::open().
